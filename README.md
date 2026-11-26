@@ -91,7 +91,7 @@ O sistema aplica rigorosas fórmulas matemáticas para descontar as taxas em cas
 
 Acompanhe o progresso e as próximas evoluções planejadas para o projeto:
 - [x] **Catálogo de Produtos & Ficha Técnica (CMV):** Cadastro de múltiplos produtos com lista de ingredientes (KG ou Unidade), edição individual, visualização consolidada e importação/exportação em CSV.
-- [ ] **Gráficos de Composição de Custos:** Integrar biblioteca de gráficos (como Chart.js) para exibir a distribuição percentual de custos de cada pizza (Insumos, Taxas, Impostos e Lucro).
+- [x] **Gráficos de Composição de Custos:** Integrar biblioteca de gráficos (Chart.js) para exibir a distribuição percentual de custos de cada pizza (Insumos, Taxas, Impostos e Lucro).
 - [ ] **Calculadora de Desconto Máximo:** Ferramenta reversa que indica ao lojista o limite de desconto aplicável em campanhas sem entrar na faixa de prejuízo por pedido.
 - [ ] **Painel Consolidado de Rentabilidade do Cardápio:** Tabela comparativa exibindo preço sugerido, lucro líquido e margem de todos os produtos cadastrados simultaneamente.
 - [ ] **Modo Claro (Light Mode):** Adicionar um botão de alternância de tema para atender usuários que preferem interfaces claras durante o dia.

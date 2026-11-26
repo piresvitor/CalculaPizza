@@ -84,3 +84,16 @@
   border-color: rgba(251, 191, 36, 0.6);
   background-color: rgba(251, 191, 36, 0.06);
 }
+
+/* Containers de gráficos com altura controlada para evitar estouro vertical */
+.chart-box-sm {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+
+.chart-box-md {
+  position: relative;
+  height: 250px;
+  width: 100%;
+}

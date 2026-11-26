@@ -28,6 +28,26 @@ let draftProduct = {
   ingredients: []
 };
 
+// Tipo selecionado para cada gráfico do CMV: 'doughnut' | 'bar' (barras horizontais)
+let cmvChartTypes = {
+  ingredients: 'doughnut',
+  composition: 'doughnut'
+};
+
+let cmvIngredientsChartInstance = null;
+let cmvCompositionChartInstance = null;
+
+const CMV_CHART_PALETTE = [
+  '#10b981', // emerald-500
+  '#f59e0b', // amber-500
+  '#38bdf8', // sky-400
+  '#f43f5e', // rose-500
+  '#a78bfa', // violet-400
+  '#2dd4bf', // teal-400
+  '#fb923c', // orange-400
+  '#818cf8'  // indigo-400
+];
+
 function formatCurrencyBR(value) {
   return `R$ ${Number(value || 0).toFixed(2).replace('.', ',')}`;
 }
@@ -275,6 +295,141 @@ function sendDraftToPricing() {
   }
 }
 
+function setCmvChartType(chartKey, type) {
+  cmvChartTypes[chartKey] = type;
+
+  const activeClass = 'px-2 py-1 text-[11px] font-mono rounded-md bg-emerald-600 text-white font-semibold';
+  const inactiveClass = 'px-2 py-1 text-[11px] font-mono rounded-md text-zinc-400 hover:text-white';
+
+  if (chartKey === 'ingredients') {
+    document.getElementById('btn-chart-ing-doughnut').className = type === 'doughnut' ? activeClass : inactiveClass;
+    document.getElementById('btn-chart-ing-bar').className = type === 'bar' ? activeClass : inactiveClass;
+  } else {
+    document.getElementById('btn-chart-comp-doughnut').className = type === 'doughnut' ? activeClass : inactiveClass;
+    document.getElementById('btn-chart-comp-bar').className = type === 'bar' ? activeClass : inactiveClass;
+  }
+
+  renderCmvCharts(computeProductTotals(draftProduct));
+}
+
+function buildChartConfig(type, labels, values, colors) {
+  const total = values.reduce((sum, v) => sum + (Number(v) || 0), 0);
+  const isHorizontalBar = type === 'bar';
+
+  return {
+    type: isHorizontalBar ? 'bar' : 'doughnut',
+    data: {
+      labels,
+      datasets: [
+        {
+          data: values,
+          backgroundColor: colors,
+          borderColor: isHorizontalBar ? colors : '#18181c',
+          borderWidth: isHorizontalBar ? 0 : 2,
+          borderRadius: isHorizontalBar ? 6 : 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: isHorizontalBar ? 'y' : undefined,
+      cutout: !isHorizontalBar ? '62%' : undefined,
+      plugins: {
+        legend: {
+          display: !isHorizontalBar,
+          position: 'bottom',
+          labels: {
+            color: '#d4d4d8',
+            boxWidth: 10,
+            padding: 10,
+            font: {
+              family: 'Inter, sans-serif',
+              size: 11
+            }
+          }
+        },
+        tooltip: {
+          backgroundColor: '#09090b',
+          titleColor: '#ffffff',
+          bodyColor: '#e4e4e7',
+          borderColor: '#2e2e36',
+          borderWidth: 1,
+          titleFont: { family: 'Inter, sans-serif', size: 12 },
+          bodyFont: { family: 'JetBrains Mono, monospace', size: 11 },
+          callbacks: {
+            label: (ctx) => {
+              const val = Number(ctx.parsed.x ?? ctx.parsed ?? 0);
+              const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
+              return ` ${formatCurrencyBR(val)} (${pct}%)`;
+            }
+          }
+        }
+      },
+      scales: isHorizontalBar
+        ? {
+            x: {
+              beginAtZero: true,
+              grid: { color: '#27272d' },
+              ticks: {
+                color: '#a1a1aa',
+                font: { family: 'JetBrains Mono, monospace', size: 10 },
+                callback: (val) => `R$ ${val}`
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: '#e4e4e7',
+                font: { family: 'Inter, sans-serif', size: 11 }
+              }
+            }
+          }
+        : {}
+    }
+  };
+}
+
+function renderCmvCharts(totals) {
+  if (typeof Chart === 'undefined') return;
+
+  // 1. Gráfico de Ingredientes
+  const ingCanvas = document.getElementById('cmvIngredientsChart');
+  if (ingCanvas) {
+    const ingLabels = draftProduct.ingredients.length > 0
+      ? draftProduct.ingredients.map((i) => i.name)
+      : ['Sem ingredientes'];
+    const ingValues = draftProduct.ingredients.length > 0
+      ? draftProduct.ingredients.map((i) => Number(((Number(i.qty) || 0) * (Number(i.unitPrice) || 0)).toFixed(2)))
+      : [0];
+    const ingColors = ingLabels.map((_, idx) => CMV_CHART_PALETTE[idx % CMV_CHART_PALETTE.length]);
+
+    if (cmvIngredientsChartInstance) cmvIngredientsChartInstance.destroy();
+    cmvIngredientsChartInstance = new Chart(
+      ingCanvas.getContext('2d'),
+      buildChartConfig(cmvChartTypes.ingredients, ingLabels, ingValues, ingColors)
+    );
+  }
+
+  // 2. Gráfico de Composição Total (Ingredientes, Embalagem/Caixa, Operacional)
+  const compCanvas = document.getElementById('cmvCompositionChart');
+  if (compCanvas) {
+    const compLabels = ['Ingredientes', 'Embalagem / Caixa', 'Operacional'];
+    const compValues = [
+      Number((totals.ingredientsCost || 0).toFixed(2)),
+      Number((totals.box || 0).toFixed(2)),
+      Number((totals.operational || 0).toFixed(2))
+    ];
+    const compColors = ['#10b981', '#38bdf8', '#f59e0b'];
+
+    if (cmvCompositionChartInstance) cmvCompositionChartInstance.destroy();
+    cmvCompositionChartInstance = new Chart(
+      compCanvas.getContext('2d'),
+      buildChartConfig(cmvChartTypes.composition, compLabels, compValues, compColors)
+    );
+  }
+}
+
 function renderSavedProductsList() {
   const container = document.getElementById('saved-products-list');
   const countEl = document.getElementById('saved-products-count');
@@ -345,7 +500,6 @@ function renderDraftPreview() {
     }
   }
 
-  // Atualiza cabeçalho do produto e cards isolados
   const totals = computeProductTotals(draftProduct);
   document.getElementById('sheet-product-title').textContent = draftProduct.name;
   document.getElementById('sheet-ingredients-summary').textContent = formatCurrencyBR(totals.ingredientsCost);
@@ -354,45 +508,45 @@ function renderDraftPreview() {
   document.getElementById('sheet-cmv-summary').textContent = formatCurrencyBR(totals.cmvTotal);
   document.getElementById('sheet-total-summary').textContent = formatCurrencyBR(totals.grandTotal);
 
-  // Tabela direta com a lista de ingredientes (sem coluna de produto e sem linhas de operacional/caixa)
   const tbody = document.getElementById('cmv-sheet-tbody');
-  if (!tbody) return;
+  if (tbody) {
+    if (draftProduct.ingredients.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="text-center py-6 text-zinc-500 font-sans text-xs">
+            Adicione ingredientes para visualizar a tabela de custos do produto.
+          </td>
+        </tr>
+      `;
+    } else {
+      tbody.innerHTML = draftProduct.ingredients.map((ing, idx) => {
+        const qty = Number(ing.qty) || 0;
+        const unitPrice = Number(ing.unitPrice) || 0;
+        const cost = qty * unitPrice;
 
-  if (draftProduct.ingredients.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="5" class="text-center py-6 text-zinc-500 font-sans text-xs">
-          Adicione ingredientes para visualizar a tabela de custos do produto.
-        </td>
-      </tr>
-    `;
-    return;
+        return `
+          <tr>
+            <td class="font-sans font-medium text-zinc-100">${ing.name}</td>
+            <td class="text-right">${formatQtyBR(qty)} <span class="text-[10px] text-zinc-500 uppercase">${ing.unit || 'kg'}</span></td>
+            <td class="text-right">${formatCurrencyBR(unitPrice)}</td>
+            <td class="text-right text-emerald-400 font-bold">${formatCurrencyBR(cost)}</td>
+            <td class="text-center">
+              <div class="inline-flex items-center justify-center gap-2">
+                <button type="button" onclick="startEditIngredient(${idx})" title="Editar ingrediente" class="text-zinc-400 hover:text-amber-400 transition">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" onclick="removeIngredientFromDraft(${idx})" title="Excluir ingrediente" class="text-zinc-400 hover:text-rose-400 transition">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
   }
 
-  tbody.innerHTML = draftProduct.ingredients.map((ing, idx) => {
-    const qty = Number(ing.qty) || 0;
-    const unitPrice = Number(ing.unitPrice) || 0;
-    const cost = qty * unitPrice;
-
-    return `
-      <tr>
-        <td class="font-sans font-medium text-zinc-100">${ing.name}</td>
-        <td class="text-right">${formatQtyBR(qty)} <span class="text-[10px] text-zinc-500 uppercase">${ing.unit || 'kg'}</span></td>
-        <td class="text-right">${formatCurrencyBR(unitPrice)}</td>
-        <td class="text-right text-emerald-400 font-bold">${formatCurrencyBR(cost)}</td>
-        <td class="text-center">
-          <div class="inline-flex items-center justify-center gap-2">
-            <button type="button" onclick="startEditIngredient(${idx})" title="Editar ingrediente" class="text-zinc-400 hover:text-amber-400 transition">
-              <i class="fa-solid fa-pen"></i>
-            </button>
-            <button type="button" onclick="removeIngredientFromDraft(${idx})" title="Excluir ingrediente" class="text-zinc-400 hover:text-rose-400 transition">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
+  renderCmvCharts(totals);
 }
 
 function renderCmvModule() {

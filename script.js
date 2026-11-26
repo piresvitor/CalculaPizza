@@ -5,6 +5,8 @@ let deliveryType = 'own';      // 'own' | 'platform'
 let calcMode = 'ideal';        // 'ideal' | 'simulate'
 let marginUnit = 'percent';    // 'percent' | 'fixed'
 
+let pricingDoughnutChartInstance = null;
+
 const STORAGE_KEY = 'pizzaprice_pro_settings_v2';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -331,6 +333,82 @@ function applyPsychologicalPrice() {
   }
 }
 
+function updatePricingChart(res) {
+  const canvas = document.getElementById('pricingDoughnutChart');
+  if (!canvas || typeof Chart === 'undefined') return;
+
+  const profitSlice = Math.max(0, Number(res.netProfit || 0));
+  const costSlice = Math.max(0, Number(res.productionCost || 0));
+  const feesSlice = Math.max(0, Number(res.totalFees || 0));
+  const taxSlice = Math.max(0, Number(res.taxVal || 0));
+  const deliverySlice = Math.max(0, Number(res.netDeliveryCost || 0));
+
+  const labels = [
+    'Lucro Líquido',
+    'CMV + Caixa + Fixo',
+    'Taxas do App',
+    'Impostos / DAS',
+    'Entrega Líquida'
+  ];
+  const data = [profitSlice, costSlice, feesSlice, taxSlice, deliverySlice];
+  const colors = ['#10b981', '#a1a1aa', '#f43f5e', '#f59e0b', '#38bdf8'];
+  const total = data.reduce((a, b) => a + b, 0);
+
+  if (pricingDoughnutChartInstance) {
+    pricingDoughnutChartInstance.destroy();
+  }
+
+  pricingDoughnutChartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [
+        {
+          data,
+          backgroundColor: colors,
+          borderColor: '#18181c',
+          borderWidth: 2
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '64%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#d4d4d8',
+            boxWidth: 10,
+            padding: 10,
+            font: {
+              family: 'Inter, sans-serif',
+              size: 11
+            }
+          }
+        },
+        tooltip: {
+          backgroundColor: '#09090b',
+          titleColor: '#ffffff',
+          bodyColor: '#e4e4e7',
+          borderColor: '#2e2e36',
+          borderWidth: 1,
+          titleFont: { family: 'Inter, sans-serif', size: 12 },
+          bodyFont: { family: 'JetBrains Mono, monospace', size: 11 },
+          callbacks: {
+            label: (ctx) => {
+              const val = Number(ctx.parsed || 0);
+              const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
+              return ` R$ ${val.toFixed(2).replace('.', ',')} (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
 function calculateForPlatform(platform) {
   const cmv = parseFloat(document.getElementById('cmvCost').value) || 0;
   const packaging = parseFloat(document.getElementById('packagingCost').value) || 0;
@@ -507,6 +585,8 @@ function calculateAll() {
         <span class="font-mono text-zinc-200">${item[1]}</span>
       </div>
     `).join('');
+
+    updatePricingChart(res);
   }
 }
 
