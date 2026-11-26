@@ -72,7 +72,8 @@ CalculaPizza/
 ├── style.css       # Estilos globais, tema dark e animações de feedback
 ├── cmv.css         # Estilos da tabela de ingredientes e cards de destaque de custos
 ├── script.js       # Motor de cálculo financeiro (iFood/99Food), navegação e persistência
-└── cmv.js          # Gestão de produtos/ingredientes, cálculos de CMV e import/export CSV
+└── cmv.js          # Gestão de produtos/ingredientes, cálculos de CMV e import/export CSV 
+```
 
 - **Interface Gráfica e Estilização:** Construída utilizando **Tailwind CSS** via CDN aliado a CSS modular (`style.css` e `cmv.css`), garantindo um design system limpo, responsivo e adaptado com paleta em modo escuro (*Dark Mode*).
 - **Motor de Cálculo e Reatividade:** Desenvolvido em **JavaScript puro (ES6+)** manipulando o DOM em tempo real. Cada alteração dispara instantaneamente o recálculo financeiro das margens e custos.
