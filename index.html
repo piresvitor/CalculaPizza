@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Precificação iFood & 99Food</title>
+  <title>Calcula Pizza 2026 — Precificação iFood, 99Food & CMV</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  
+
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -38,15 +38,19 @@
     }
   </script>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cmv.css">
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-rose-500/30 selection:text-rose-200">
 
   <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- Input oculto para importar CSV -->
+  <input type="file" id="csvImportInput" accept=".csv,text/csv" class="hidden" onchange="handleCsvImport(event)">
+
   <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-40 bg-dark-900/90 backdrop-blur-md border-b border-dark-700">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+  <header class="sticky top-0 z-40 bg-dark-900/95 backdrop-blur-md border-b border-dark-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-600/20">
           <i class="fa-solid fa-pizza-slice text-white text-lg"></i>
@@ -55,16 +59,31 @@
           <h1 class="font-bold text-lg tracking-tight text-white flex items-center gap-2">
             Calcula Pizza <span class="text-xs font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">2026</span>
           </h1>
-          <p class="text-xs text-zinc-400 hidden sm:block">Engenharia de Cardápio & Precificação iFood / 99Food</p>
+          <p class="text-xs text-zinc-400 hidden sm:block">Engenharia de Cardápio, CMV & Precificação iFood / 99Food</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="resetToDefaults()" title="Restaurar taxas padrão 2026" class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-300 text-xs sm:text-sm font-medium border border-dark-700 transition flex items-center gap-2">
-          <i class="fa-solid fa-rotate-left text-zinc-400"></i>
-          <span class="hidden md:inline">Restaurar Padrões</span>
+      <!-- Menu Nav Principal -->
+      <nav aria-label="Navegação principal" class="flex items-center gap-1.5 bg-dark-950 p-1 rounded-xl border border-dark-700">
+        <button type="button" id="nav-pricing" onclick="switchPage('pricing')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-rose-600 text-white shadow">
+          <i class="fa-solid fa-calculator"></i>
+          <span>Calculadora iFood & 99</span>
         </button>
-        <button onclick="saveCurrentPizza()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition flex items-center gap-2">
+        <button type="button" id="nav-cmv" onclick="switchPage('cmv')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-zinc-400 hover:text-white hover:bg-dark-800">
+          <i class="fa-solid fa-kitchen-set"></i>
+          <span>Cadastro & CMV</span>
+        </button>
+      </nav>
+
+      <!-- Ações rápidas da aba atual -->
+      <div id="pricing-header-actions" class="flex items-center gap-2">
+        <button type="button" onclick="resetToDefaults()" title="Restaurar taxas padrão" class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-300 text-xs sm:text-sm font-medium border border-dark-700 transition flex items-center gap-2">
+          <i class="fa-solid fa-rotate-left text-zinc-400"></i>
+          <span class="hidden xl:inline">Restaurar Padrões</span>
+        </button>
+        <button type="button" onclick="saveCurrentPizza()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition flex items-center gap-2">
           <i class="fa-solid fa-bookmark"></i>
           <span>Salvar Pizza</span>
         </button>
@@ -72,9 +91,11 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    
+  <!-- ===================================================================== -->
+  <!-- PÁGINA 1: CALCULADORA DE PREÇOS IFOOD & 99FOOD                       -->
+  <!-- ===================================================================== -->
+  <main id="page-pricing" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
     <!-- Platform Selector Bar -->
     <div class="bg-dark-900 border border-dark-700 p-1.5 rounded-2xl mb-6 grid grid-cols-3 gap-1.5 max-w-2xl mx-auto shadow-xl">
       <button id="tab-ifood" onclick="setPlatform('ifood')" class="py-2.5 px-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 bg-ifood text-white shadow-lg shadow-ifood/25">
@@ -91,63 +112,65 @@
       </button>
     </div>
 
-    <!-- Main Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      
+
       <!-- LEFT COLUMN: INPUTS & CONFIG -->
       <div class="lg:col-span-7 space-y-6">
 
         <!-- 1. Ficha Técnica e Custos -->
         <section class="bg-dark-900 border border-dark-700 rounded-2xl p-5 sm:p-6 shadow-lg">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-base font-bold text-white flex items-center gap-2.5">
               <span class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center text-xs"><i class="fa-solid fa-utensils"></i></span>
               1. Ficha Técnica e Custos da Pizza
             </h2>
-            <span class="text-xs text-zinc-400 font-mono">CMV + Embalagem</span>
+            <button type="button" onclick="switchPage('cmv')" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-lg transition">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              <span>Calcular / Puxar do CMV</span>
+            </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nome da Pizza / Tamanho</label>
-              <input type="text" id="pizzaName" value="Pizza Calabresa Especial (Grande - 8 fatias)" oninput="calculateAll()"
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nome da Pizza / Produto</label>
+              <input type="text" id="pizzaName" value="Frango c/ Catupiry"
                 class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none transition">
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Custo dos Insumos / CMV (R$)</label>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">CMV Ingredientes (R$)</label>
               <div class="relative">
                 <span class="absolute left-3.5 top-2.5 text-zinc-500 text-sm font-mono">R$</span>
-                <input type="number" id="cmvCost" value="18.50" step="0.10" min="0" oninput="calculateAll()"
+                <input type="number" id="cmvCost" value="17.80" step="0.10" min="0"
                   class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-mono text-white focus:outline-none transition">
               </div>
-              <p class="text-[11px] text-zinc-500 mt-1">Massa, molho, muçarela, recheio e gás</p>
+              <p class="text-[11px] text-zinc-500 mt-1">Soma dos ingredientes calculados no CMV</p>
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Embalagem Completa (R$)</label>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Caixa / Embalagem (R$)</label>
               <div class="relative">
                 <span class="absolute left-3.5 top-2.5 text-zinc-500 text-sm font-mono">R$</span>
-                <input type="number" id="packagingCost" value="3.20" step="0.10" min="0" oninput="calculateAll()"
+                <input type="number" id="packagingCost" value="2.15" step="0.05" min="0"
                   class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-mono text-white focus:outline-none transition">
               </div>
-              <p class="text-[11px] text-zinc-500 mt-1">Caixa oitavada, papel acoplado e lacre</p>
+              <p class="text-[11px] text-zinc-500 mt-1">Caixa, papel acoplado, lacre e sachês</p>
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Custo Fixo / Rateio por Pedido (R$)</label>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Custo Operacional / Fixo (R$)</label>
               <div class="relative">
                 <span class="absolute left-3.5 top-2.5 text-zinc-500 text-sm font-mono">R$</span>
-                <input type="number" id="fixedOverhead" value="2.50" step="0.10" min="0" oninput="calculateAll()"
+                <input type="number" id="fixedOverhead" value="10.00" step="0.10" min="0"
                   class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-mono text-white focus:outline-none transition">
               </div>
-              <p class="text-[11px] text-zinc-500 mt-1">Equipe, aluguel, luz, taxas fixas</p>
+              <p class="text-[11px] text-zinc-500 mt-1">Operacional, forno, equipe e rateio fixo</p>
             </div>
 
             <div>
               <label class="block text-xs font-medium text-zinc-400 mb-1.5">Imposto sobre Faturamento (%)</label>
               <div class="relative">
-                <input type="number" id="taxRate" value="6.0" step="0.5" min="0" max="50" oninput="calculateAll()"
+                <input type="number" id="taxRate" value="6.0" step="0.5" min="0" max="50"
                   class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-mono text-white focus:outline-none transition">
                 <span class="absolute right-3.5 top-2.5 text-zinc-500 text-sm font-mono">%</span>
               </div>
@@ -201,7 +224,7 @@
                 <label class="block text-xs text-zinc-400 mb-1">Custo Médio Motoboy (R$)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-2 text-zinc-500 text-xs font-mono">R$</span>
-                  <input type="number" id="ownCourierCost" value="7.00" step="0.50" min="0" oninput="calculateAll()"
+                  <input type="number" id="ownCourierCost" value="7.00" step="0.50" min="0"
                     class="w-full bg-dark-900 border border-dark-700 rounded-lg pl-8 pr-3 py-1.5 text-sm font-mono text-white focus:border-emerald-500 focus:outline-none">
                 </div>
               </div>
@@ -209,13 +232,13 @@
                 <label class="block text-xs text-zinc-400 mb-1">Taxa Cobrada do Cliente (R$)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-2 text-zinc-500 text-xs font-mono">R$</span>
-                  <input type="number" id="clientDeliveryFee" value="5.00" step="0.50" min="0" oninput="calculateAll()"
+                  <input type="number" id="clientDeliveryFee" value="7.00" step="0.50" min="0"
                     class="w-full bg-dark-900 border border-dark-700 rounded-lg pl-8 pr-3 py-1.5 text-sm font-mono text-white focus:border-emerald-500 focus:outline-none">
                 </div>
               </div>
             </div>
             <p class="text-[11px] text-zinc-400" id="own-delivery-summary-hint">
-              Subsídio atual da pizzaria no frete: <strong class="text-amber-400">R$ 2,00</strong> por pedido.
+              Subsídio atual da pizzaria no frete: <strong class="text-amber-400">R$ 0,00</strong> por pedido.
             </p>
           </div>
 
@@ -237,13 +260,13 @@
                   <div class="w-11 h-6 bg-dark-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
                 </label>
               </div>
-              
+
               <div id="freeDeliveryDetails" class="hidden mt-3 pt-3 border-t border-dark-700 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs text-zinc-400 mb-1">Coparticipação / Frete Absorvido (R$)</label>
                   <div class="relative">
                     <span class="absolute left-3 top-2 text-zinc-500 text-xs font-mono">R$</span>
-                    <input type="number" id="freeDeliverySubsidy" value="6.99" step="0.50" min="0" oninput="calculateAll()"
+                    <input type="number" id="freeDeliverySubsidy" value="6.99" step="0.50" min="0"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg pl-8 pr-3 py-1.5 text-sm font-mono text-white focus:border-emerald-500 focus:outline-none">
                   </div>
                 </div>
@@ -271,18 +294,18 @@
               <div id="anticipationDetails" class="mt-3 pt-3 border-t border-dark-700 grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs text-zinc-400 mb-1">Taxa iFood (%)</label>
-                  <input type="number" id="ifoodAnticipationRate" value="1.59" step="0.05" min="0" max="15" oninput="calculateAll()"
+                  <input type="number" id="ifoodAnticipationRate" value="1.59" step="0.05" min="0" max="15"
                     class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-sky-500 focus:outline-none">
                 </div>
                 <div>
                   <label class="block text-xs text-zinc-400 mb-1">Taxa 99Food (%)</label>
-                  <input type="number" id="food99AnticipationRate" value="1.49" step="0.05" min="0" max="15" oninput="calculateAll()"
+                  <input type="number" id="food99AnticipationRate" value="1.49" step="0.05" min="0" max="15"
                     class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-sky-500 focus:outline-none">
                 </div>
               </div>
             </div>
 
-        <!-- Toggle 3: Promoções Inteligentes / Campanhas / Coparticipação -->
+            <!-- Toggle 3: Promoções Inteligentes -->
             <div class="bg-dark-850 border border-dark-700 rounded-xl p-3.5 transition">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -312,21 +335,20 @@
                   </div>
                   <div id="promo-input-container-1">
                     <label class="block text-xs text-zinc-400 mb-1" id="label-val-1">Desconto no Item (%)</label>
-                    <input type="number" id="promoValueInput" value="15" step="1" min="0" max="80" oninput="calculateAll()"
+                    <input type="number" id="promoValueInput" value="15" step="1" min="0" max="80"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-purple-500 focus:outline-none">
                   </div>
                 </div>
 
-                <!-- Campo extra dinâmico para Coparticipação -->
                 <div id="shared-promo-extra" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-dark-800">
                   <div>
                     <label class="block text-xs text-zinc-400 mb-1">Desconto Total que o Cliente Vê (R$)</label>
-                    <input type="number" id="promoClientTotalDiscount" value="10.00" step="0.50" min="0" oninput="calculateAll()"
+                    <input type="number" id="promoClientTotalDiscount" value="10.00" step="0.50" min="0"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-purple-500 focus:outline-none">
                   </div>
                   <div>
                     <label class="block text-xs text-zinc-400 mb-1">Subsídio / Parte Paga pela Loja (R$)</label>
-                    <input type="number" id="promoStoreSubsidy" value="5.00" step="0.50" min="0" oninput="calculateAll()"
+                    <input type="number" id="promoStoreSubsidy" value="5.00" step="0.50" min="0"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-purple-500 focus:outline-none">
                   </div>
                 </div>
@@ -336,7 +358,6 @@
                 </p>
               </div>
             </div>
-
           </div>
         </section>
 
@@ -355,41 +376,39 @@
 
           <div id="rates-accordion-body" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- iFood -->
               <div class="bg-dark-850 border border-ifood/30 rounded-xl p-4">
                 <div class="flex items-center justify-between mb-3">
                   <span class="font-bold text-sm text-ifood">iFood Brasil (2026)</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded bg-ifood/10 text-ifood font-mono" id="ifood-plan-badge">Plano Básico</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-ifood/10 text-ifood font-mono">Plano Básico</span>
                 </div>
                 <div class="space-y-2.5">
                   <div>
                     <label class="block text-xs text-zinc-400 mb-1">Comissão (%)</label>
-                    <input type="number" id="ifoodCommission" value="12.0" step="0.1" min="0" max="50" oninput="calculateAll()"
+                    <input type="number" id="ifoodCommission" value="12.0" step="0.1" min="0" max="50"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-ifood focus:outline-none">
                   </div>
                   <div>
                     <label class="block text-xs text-zinc-400 mb-1">Taxa Pagamento (%)</label>
-                    <input type="number" id="ifoodPaymentFee" value="3.2" step="0.1" min="0" max="15" oninput="calculateAll()"
+                    <input type="number" id="ifoodPaymentFee" value="3.2" step="0.1" min="0" max="15"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-ifood focus:outline-none">
                   </div>
                 </div>
               </div>
 
-              <!-- 99Food -->
               <div class="bg-dark-850 border border-food99/30 rounded-xl p-4">
                 <div class="flex items-center justify-between mb-3">
                   <span class="font-bold text-sm text-food99">99Food Brasil (2026)</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded bg-food99/10 text-food99 font-mono" id="food99-plan-badge">Entrega Própria</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-food99/10 text-food99 font-mono">Entrega Própria</span>
                 </div>
                 <div class="space-y-2.5">
                   <div>
                     <label class="block text-xs text-zinc-400 mb-1">Comissão (%)</label>
-                    <input type="number" id="food99Commission" value="12.0" step="0.1" min="0" max="50" oninput="calculateAll()"
+                    <input type="number" id="food99Commission" value="12.0" step="0.1" min="0" max="50"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-food99 focus:outline-none">
                   </div>
                   <div>
                     <label class="block text-xs text-zinc-400 mb-1">Taxa Pagamento (%)</label>
-                    <input type="number" id="food99PaymentFee" value="3.2" step="0.1" min="0" max="15" oninput="calculateAll()"
+                    <input type="number" id="food99PaymentFee" value="3.2" step="0.1" min="0" max="15"
                       class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:border-food99 focus:outline-none">
                   </div>
                 </div>
@@ -401,9 +420,8 @@
       </div>
 
       <!-- RIGHT COLUMN: RESULTS -->
-      <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-22">
+      <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
 
-        <!-- Objetivo da Simulação -->
         <section class="bg-dark-900 border border-dark-700 rounded-2xl p-5 shadow-xl">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Objetivo da Simulação</span>
@@ -420,7 +438,7 @@
             </button>
           </div>
 
-            <div id="input-mode-ideal" class="space-y-3">
+          <div id="input-mode-ideal" class="space-y-3">
             <div class="flex items-center justify-between">
               <label class="text-xs font-medium text-zinc-300">Lucro Líquido Desejado</label>
               <div class="inline-flex rounded-lg bg-dark-850 p-0.5 border border-dark-700">
@@ -429,11 +447,10 @@
               </div>
             </div>
             <div class="relative">
-              <input type="number" id="targetMarginValue" value="22" step="1" min="0" max="85" oninput="calculateAll()"
-                class="w-full bg-dark-850 border border-emerald-500/50 focus:border-emerald-400 rounded-xl px-4 py-3 pr-12 text-lg font-mono font-bold text-emerald-400 focus:outline-none">
+              <input type="number" id="targetMarginValue" value="22" step="1" min="0" max="85"
+                class="w-full bg-dark-850 border border-emerald-500/50 focus:border-emerald-400 rounded-xl px-4 py-3 pr-14 text-lg font-mono font-bold text-emerald-400 focus:outline-none">
               <span id="target-margin-suffix" class="absolute right-4 top-3.5 text-emerald-400 font-mono font-bold pointer-events-none">%</span>
             </div>
-            <!-- Quick Margin Presets -->
             <div class="flex items-center gap-1.5 pt-0.5">
               <span class="text-[11px] text-zinc-500 mr-1">Sugestões:</span>
               <button type="button" onclick="applyMarginPreset(15)" class="px-2 py-1 rounded-md bg-dark-850 hover:bg-dark-700 text-[11px] font-mono text-zinc-300 border border-dark-700">15%</button>
@@ -442,11 +459,12 @@
               <button type="button" onclick="applyMarginPreset(30)" class="px-2 py-1 rounded-md bg-dark-850 hover:bg-dark-700 text-[11px] font-mono text-zinc-300 border border-dark-700">30%</button>
             </div>
           </div>
+
           <div id="input-mode-simulate" class="hidden space-y-2">
             <label class="block text-xs font-medium text-zinc-300">Preço Praticado no Cardápio (R$)</label>
             <div class="relative">
               <span class="absolute left-4 top-3.5 text-amber-400 font-mono font-bold">R$</span>
-              <input type="number" id="currentMenuPrice" value="54.90" step="0.50" min="1" oninput="calculateAll()"
+              <input type="number" id="currentMenuPrice" value="54.90" step="0.50" min="1"
                 class="w-full bg-dark-850 border border-amber-500/50 focus:border-amber-400 rounded-xl pl-11 pr-4 py-3 text-lg font-mono font-bold text-amber-400 focus:outline-none">
             </div>
           </div>
@@ -455,11 +473,11 @@
         <!-- SINGLE CARD RESULT -->
         <section id="single-result-card" class="bg-dark-900 border border-dark-700 rounded-2xl p-6 shadow-2xl relative overflow-hidden">
           <div class="absolute top-0 right-0 w-32 h-32 bg-ifood/10 rounded-full blur-2xl pointer-events-none" id="result-glow"></div>
-          
+
           <div class="flex items-center justify-between mb-4 pb-4 border-b border-dark-800">
             <div>
               <span id="result-platform-tag" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-ifood/20 text-ifood border border-ifood/30">iFood</span>
-              <h3 id="result-pizza-title" class="font-bold text-white text-base mt-2">Pizza Calabresa Especial</h3>
+              <h3 id="result-pizza-title" class="font-bold text-white text-base mt-2">Frango c/ Catupiry</h3>
             </div>
             <div class="text-right">
               <div id="anchor-price-display" class="hidden text-xs text-zinc-500 line-through font-mono">De R$ 0,00</div>
@@ -468,7 +486,6 @@
             </div>
           </div>
 
-          <!-- KPIs -->
           <div class="grid grid-cols-2 gap-3 mb-5">
             <div class="bg-dark-850 border border-dark-800 rounded-xl p-3">
               <span class="text-[11px] text-zinc-400 block mb-0.5">Lucro Líquido Real</span>
@@ -488,24 +505,20 @@
             </div>
           </div>
 
-          <!-- Breakdown List -->
           <div class="space-y-2 text-xs">
             <div class="text-zinc-400 font-semibold mb-1 flex items-center justify-between">
               <span>Raio-X de Custos e Deduções</span>
               <span id="breakdown-delivery-type-label" class="text-[10px] bg-dark-800 px-2 py-0.5 rounded text-zinc-300">Entrega Própria</span>
             </div>
-            <div class="bg-dark-850 rounded-xl p-3 space-y-2 border border-dark-800" id="breakdown-list">
-              <!-- JS Injected Breakdown Items -->
-            </div>
+            <div class="bg-dark-850 rounded-xl p-3 space-y-2 border border-dark-800" id="breakdown-list"></div>
           </div>
 
-          <!-- Botões de Ação Rápida -->
           <div class="mt-5 grid grid-cols-2 gap-3">
-            <button onclick="applyPsychologicalPrice()" class="py-2.5 px-3 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-200 text-xs font-semibold border border-dark-700 transition flex items-center justify-center gap-1.5">
+            <button type="button" onclick="applyPsychologicalPrice()" class="py-2.5 px-3 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-200 text-xs font-semibold border border-dark-700 transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-wand-sparkles text-amber-400"></i>
               <span>Arredondar ,90</span>
             </button>
-            <button onclick="exportToCsv()" class="py-2.5 px-3 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-200 text-xs font-semibold border border-dark-700 transition flex items-center justify-center gap-1.5">
+            <button type="button" onclick="exportToCsv()" class="py-2.5 px-3 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-200 text-xs font-semibold border border-dark-700 transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-file-csv text-emerald-400"></i>
               <span>Exportar CSV</span>
             </button>
@@ -529,12 +542,10 @@
                   <th class="py-2.5 px-2 text-food99">99Food</th>
                 </tr>
               </thead>
-              <tbody id="compare-table-body" class="divide-y divide-dark-800 font-mono text-zinc-200">
-                <!-- Injected via JS -->
-              </tbody>
+              <tbody id="compare-table-body" class="divide-y divide-dark-800 font-mono text-zinc-200"></tbody>
             </table>
           </div>
-          <button onclick="exportToCsv()" class="w-full py-2.5 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-200 text-xs font-semibold border border-dark-700 transition flex items-center justify-center gap-2">
+          <button type="button" onclick="exportToCsv()" class="w-full py-2.5 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-200 text-xs font-semibold border border-dark-700 transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-csv text-emerald-400"></i>
             <span>Exportar Comparativo em CSV</span>
           </button>
@@ -544,11 +555,254 @@
     </div>
   </main>
 
+  <!-- ===================================================================== -->
+  <!-- PÁGINA 2: CADASTRO DE PRODUTOS & CALCULADORA DE CMV                   -->
+  <!-- ===================================================================== -->
+  <main id="page-cmv" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Cabeçalho da Página CMV + Ações CSV -->
+    <section class="bg-dark-900 border border-dark-700 rounded-2xl p-5 sm:p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="text-lg font-bold text-white flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-kitchen-set"></i>
+          </span>
+          Ficha Técnica & Calculadora de CMV
+        </h2>
+        <p class="text-xs text-zinc-400 mt-1">
+          Cadastre produtos com ingredientes por <strong class="text-zinc-200">KG</strong> ou <strong class="text-zinc-200">Unidade</strong>, salve no navegador ou importe/exporte em <strong class="text-emerald-400">.CSV</strong>.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" onclick="triggerCsvImport()" class="px-3.5 py-2 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-200 text-xs sm:text-sm font-semibold border border-dark-700 transition flex items-center gap-2">
+          <i class="fa-solid fa-file-import text-sky-400"></i>
+          <span>Importar .CSV</span>
+        </button>
+        <button type="button" onclick="exportCmvCsv()" class="px-3.5 py-2 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-200 text-xs sm:text-sm font-semibold border border-dark-700 transition flex items-center gap-2">
+          <i class="fa-solid fa-file-export text-emerald-400"></i>
+          <span>Exportar .CSV</span>
+        </button>
+        <button type="button" onclick="startNewProductForm()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i>
+          <span>Novo Produto</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUNA ESQUERDA: PRODUTOS SALVOS + FORMULÁRIO DE CADASTRO/EDIÇÃO -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Lista de Produtos Cadastrados -->
+        <section class="bg-dark-900 border border-dark-700 rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-book-open text-amber-400"></i>
+              Produtos Cadastrados (<span id="saved-products-count">0</span>)
+            </h3>
+            <span class="text-[11px] text-zinc-500 font-mono">LocalStorage</span>
+          </div>
+          <div id="saved-products-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- Formulário do Produto e Ingredientes -->
+        <section class="bg-dark-900 border border-dark-700 rounded-2xl p-5 shadow-lg space-y-4">
+          <div class="flex items-center justify-between border-b border-dark-800 pb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2" id="cmv-form-title">
+              <i class="fa-solid fa-pen-to-square text-rose-400"></i>
+              Cadastrar / Editar Produto
+            </h3>
+            <span id="editing-badge" class="hidden text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">Editando</span>
+          </div>
+
+          <input type="hidden" id="cmvEditingId" value="">
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Nome do Produto</label>
+              <input type="text" id="cmvProductName" placeholder="Ex: Frango c/ Catupiry"
+                class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Operacional (R$)</label>
+              <input type="number" id="cmvOperationalCost" value="10.00" step="0.10" min="0" oninput="renderDraftPreview()"
+                class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">Caixa / Embalagem (R$)</label>
+              <input type="number" id="cmvBoxCost" value="2.15" step="0.05" min="0" oninput="renderDraftPreview()"
+                class="w-full bg-dark-850 border border-dark-700 focus:border-rose-500 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none">
+            </div>
+          </div>
+
+         <!-- Adicionar / Editar Ingrediente -->
+          <div class="bg-dark-850 border border-dark-700 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-300" id="ing-form-label">Adicionar Ingrediente</span>
+              <button type="button" id="cancel-edit-ing-btn" onclick="cancelEditIngredient()" class="hidden text-[11px] text-zinc-400 hover:text-white underline">
+                Cancelar edição
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="sm:col-span-2">
+                <input type="text" id="ingName" placeholder="Nome do ingrediente (ex: Mussarela)"
+                  class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">QTD Utilizada</label>
+                <input type="number" id="ingQty" placeholder="0.250" step="0.001" min="0"
+                  class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:border-emerald-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Unidade de Medida</label>
+                <select id="ingUnit" class="w-full bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                  <option value="kg">KG (Quilo)</option>
+                  <option value="un">Unidade (Un)</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] text-zinc-400 mb-1">Preço do KG ou Unidade (R$)</label>
+                <input type="number" id="ingUnitPrice" placeholder="32.99" step="0.01" min="0"
+                  class="w-full bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:border-emerald-500 focus:outline-none">
+              </div>
+            </div>
+
+            <button type="button" id="submit-ing-btn" onclick="saveIngredientToDraft()" class="w-full py-2 rounded-lg bg-dark-700 hover:bg-zinc-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-plus text-emerald-400" id="submit-ing-icon"></i>
+              <span id="submit-ing-text">Adicionar Ingrediente à Lista</span>
+            </button>
+          </div>
+
+          <!-- Lista Padronizada de Ingredientes do Produto -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-zinc-400 px-1">
+              <span>Ingredientes do Produto (<span id="draft-ing-count">0</span>)</span>
+              <span class="font-mono">QTD • Unitário • Custo</span>
+            </div>
+            <div id="draft-ingredients-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <!-- Botões Salvar Produto / Enviar para Calculadora -->
+          <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="saveProductFromForm()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Salvar Produto</span>
+            </button>
+            <button type="button" onclick="sendDraftToPricing()" class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-arrow-right"></i>
+              <span>Usar na Calculadora</span>
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+<!-- COLUNA DIREITA: VISUALIZAÇÃO DO PRODUTO, CUSTOS ISOLADOS & INGREDIENTES -->
+      <div class="lg:col-span-7 space-y-6">
+        <section class="bg-dark-900 border border-dark-700 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+          <!-- Cabeçalho com Nome do Produto em Destaque -->
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-dark-800">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-pizza-slice"></i> Produto Selecionado
+              </span>
+              <h3 id="sheet-product-title" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-1">
+                Frango c/ Catupiry
+              </h3>
+            </div>
+            <span class="text-xs font-mono px-3 py-1.5 rounded-xl bg-dark-850 border border-dark-700 text-zinc-300">
+              CMV Ingredientes: <strong id="sheet-ingredients-summary" class="text-emerald-400">R$ 0,00</strong>
+            </span>
+          </div>
+
+          <!-- Cards Isolados: Operacional, Embalagem/Caixa, CMV Total e Total Geral -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="cmv-highlight-card cmv-highlight-amber rounded-xl p-3.5">
+              <div class="text-[11px] font-medium text-amber-300/90 flex items-center gap-1.5">
+                <i class="fa-solid fa-fire-burner text-xs"></i>
+                <span>Operacional</span>
+              </div>
+              <div id="sheet-operational-highlight" class="text-base sm:text-lg font-bold font-mono text-amber-400 mt-1">
+                R$ 0,00
+              </div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Custo fixo / preparo</div>
+            </div>
+
+            <div class="cmv-highlight-card cmv-highlight-sky rounded-xl p-3.5">
+              <div class="text-[11px] font-medium text-sky-300/90 flex items-center gap-1.5">
+                <i class="fa-solid fa-box text-xs"></i>
+                <span>Embalagem / Caixa</span>
+              </div>
+              <div id="sheet-box-highlight" class="text-base sm:text-lg font-bold font-mono text-sky-400 mt-1">
+                R$ 0,00
+              </div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Caixa e embalagem</div>
+            </div>
+
+            <div class="cmv-highlight-card cmv-highlight-emerald rounded-xl p-3.5">
+              <div class="text-[11px] font-medium text-emerald-300/90 flex items-center gap-1.5">
+                <i class="fa-solid fa-scale-balanced text-xs"></i>
+                <span>CMV Total</span>
+              </div>
+              <div id="sheet-cmv-summary" class="text-base sm:text-lg font-bold font-mono text-emerald-400 mt-1">
+                R$ 0,00
+              </div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Ingredientes + caixa</div>
+            </div>
+
+            <div class="cmv-highlight-card cmv-highlight-rose rounded-xl p-3.5">
+              <div class="text-[11px] font-medium text-rose-300/90 flex items-center gap-1.5">
+                <i class="fa-solid fa-receipt text-xs"></i>
+                <span>Total Geral</span>
+              </div>
+              <div id="sheet-total-summary" class="text-base sm:text-lg font-bold font-mono text-white mt-1">
+                R$ 0,00
+              </div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">CMV + operacional</div>
+            </div>
+          </div>
+
+          <!-- Lista Direta de Ingredientes (Sem Coluna de Produto) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                Lista de Ingredientes
+              </h4>
+              <span class="text-[11px] text-zinc-500 font-mono">Clique no lápis para editar</span>
+            </div>
+
+            <div class="overflow-x-auto cmv-sheet-wrapper rounded-xl border border-dark-700">
+              <table class="w-full border-collapse cmv-sheet-table font-mono text-xs">
+                <thead>
+                  <tr>
+                    <th class="text-left">Ingrediente</th>
+                    <th class="text-right">QTD</th>
+                    <th class="text-right">Preço KG ou Un</th>
+                    <th class="text-right">Custo</th>
+                    <th class="text-center w-20">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="cmv-sheet-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+  </main>
+
   <!-- Footer -->
   <footer class="bg-dark-900 border-t border-dark-700 py-6 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
       <div>
-        Ferramenta de Engenharia de Cardápio para Pizzarias
+        Calcula Pizza 2026 • Ferramenta de Engenharia de Cardápio para Pizzarias
       </div>
       <div>
         Desenvolvido por <a href="https://piresvitor.github.io" target="_blank" rel="noopener noreferrer" class="text-rose-400 hover:underline font-semibold">Vitor Pires</a>
@@ -556,6 +810,7 @@
     </div>
   </footer>
 
+  <script src="cmv.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

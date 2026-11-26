@@ -1,0 +1,86 @@
+/* Estilo padronizado da visualização de CMV no tema escuro */
+.cmv-sheet-wrapper {
+  background-color: #121215;
+}
+
+.cmv-sheet-table th {
+  background-color: #18181c;
+  color: #e4e4e7;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 10px 12px;
+  border-bottom: 1px solid #2e2e36;
+  border-right: 1px solid #24242b;
+  white-space: nowrap;
+}
+
+.cmv-sheet-table th:last-child {
+  border-right: none;
+}
+
+.cmv-sheet-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #24242b;
+  border-right: 1px solid #202026;
+  color: #f4f4f5;
+  font-size: 0.78rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.cmv-sheet-table td:last-child {
+  border-right: none;
+}
+
+.cmv-sheet-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cmv-sheet-table tbody tr:hover td {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Cards de destaque isolados (Operacional, Embalagem/Caixa, CMV e Total) */
+.cmv-highlight-card {
+  background-color: #18181c;
+  border: 1px solid #2e2e36;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.cmv-highlight-amber {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, #18181c 100%);
+}
+
+.cmv-highlight-sky {
+  border-color: rgba(14, 165, 233, 0.35);
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, #18181c 100%);
+}
+
+.cmv-highlight-emerald {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, #18181c 100%);
+}
+
+.cmv-highlight-rose {
+  border-color: rgba(244, 63, 94, 0.35);
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.08) 0%, #18181c 100%);
+}
+
+/* Linha de ingrediente padronizada no formulário */
+.ingredient-row-card {
+  background-color: #121215;
+  border: 1px solid #27272d;
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ingredient-row-card.is-editing {
+  border-color: rgba(251, 191, 36, 0.6);
+  background-color: rgba(251, 191, 36, 0.06);
+}

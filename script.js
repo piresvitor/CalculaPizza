@@ -1,4 +1,5 @@
 // Estado global da aplicação
+let currentPage = 'pricing';     // 'pricing' | 'cmv'
 let currentPlatform = 'ifood'; // 'ifood' | '99food' | 'compare'
 let deliveryType = 'own';      // 'own' | 'platform'
 let calcMode = 'ideal';        // 'ideal' | 'simulate'
@@ -9,9 +10,8 @@ const STORAGE_KEY = 'pizzaprice_pro_settings_v2';
 document.addEventListener('DOMContentLoaded', () => {
   loadSettings();
   updatePromoInputs();
-  
-  // Adiciona listener global para salvar alterações automaticamente em qualquer input/select
-  document.querySelectorAll('input, select').forEach(el => {
+
+  document.querySelectorAll('#page-pricing input, #page-pricing select').forEach((el) => {
     el.addEventListener('input', () => {
       saveSettings();
       calculateAll();
@@ -25,18 +25,63 @@ document.addEventListener('DOMContentLoaded', () => {
   calculateAll();
 });
 
+// Alternar entre página de Calculadora iFood/99Food e Cadastro & CMV
+function switchPage(page) {
+  currentPage = page;
+
+  const pagePricing = document.getElementById('page-pricing');
+  const pageCmv = document.getElementById('page-cmv');
+  const navPricing = document.getElementById('nav-pricing');
+  const navCmv = document.getElementById('nav-cmv');
+  const pricingActions = document.getElementById('pricing-header-actions');
+
+  if (page === 'cmv') {
+    pagePricing.classList.add('hidden');
+    pageCmv.classList.remove('hidden');
+    if (pricingActions) pricingActions.classList.add('hidden');
+
+    navCmv.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-emerald-600 text-white shadow';
+    navPricing.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-zinc-400 hover:text-white hover:bg-dark-800';
+
+    if (typeof renderCmvModule === 'function') {
+      renderCmvModule();
+    }
+  } else {
+    pageCmv.classList.add('hidden');
+    pagePricing.classList.remove('hidden');
+    if (pricingActions) pricingActions.classList.remove('hidden');
+
+    navPricing.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-rose-600 text-white shadow';
+    navCmv.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-zinc-400 hover:text-white hover:bg-dark-800';
+
+    calculateAll();
+  }
+}
+
+// Recebe o produto calculado na aba CMV e preenche na calculadora de preços
+function applyCmvToPricingCalculator({ name, ingredientsCost, boxCost, operationalCost }) {
+  document.getElementById('pizzaName').value = name;
+  document.getElementById('cmvCost').value = Number(ingredientsCost || 0).toFixed(2);
+  document.getElementById('packagingCost').value = Number(boxCost || 0).toFixed(2);
+  document.getElementById('fixedOverhead').value = Number(operationalCost || 0).toFixed(2);
+
+  saveSettings();
+  switchPage('pricing');
+  showToast(`CMV de "${name}" enviado para a calculadora de preços!`, 'success');
+}
+
 function showToast(message, type = 'success') {
   const container = document.getElementById('toast-container');
   if (!container) return;
   const toast = document.createElement('div');
   const bgColor = type === 'success' ? 'bg-emerald-600 border-emerald-500' : 'bg-rose-600 border-rose-500';
-  
+
   toast.className = `toast-animate pointer-events-auto px-4 py-3 rounded-xl shadow-2xl text-white text-xs font-medium border ${bgColor} flex items-center gap-2.5`;
   toast.innerHTML = `
     <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'} text-sm"></i>
     <span>${message}</span>
   `;
-  
+
   container.appendChild(toast);
   setTimeout(() => {
     toast.style.opacity = '0';
@@ -74,7 +119,7 @@ function loadSettings() {
   if (!saved) return;
   try {
     const data = JSON.parse(saved);
-    Object.keys(data).forEach(key => {
+    Object.keys(data).forEach((key) => {
       const el = document.getElementById(key);
       if (el && data[key] !== undefined && data[key] !== '') {
         el.value = data[key];
@@ -96,17 +141,17 @@ function updatePromoInputs() {
     if (type === 'shared_fixed') {
       sharedExtra.classList.remove('hidden');
       inputContainer1.classList.add('hidden');
-      explainer.textContent = "Exemplo iFood: O cliente ganha R$ 10,00 de desconto no app, mas você (loja) só banca o seu subsídio (ex: R$ 5,00). O restante é custeado pela plataforma.";
+      explainer.textContent = 'Exemplo iFood: O cliente ganha R$ 10,00 de desconto no app, mas você (loja) só banca o seu subsídio (ex: R$ 5,00). O restante é custeado pela plataforma.';
     } else if (type === 'fixed') {
       sharedExtra.classList.add('hidden');
       inputContainer1.classList.remove('hidden');
-      labelVal1.textContent = "Valor do Cupom da Loja (R$)";
-      explainer.textContent = "Cupom 100% bancado por você (ex: R$ 5,00 de desconto na 1ª compra que sai integralmente do seu lucro).";
+      labelVal1.textContent = 'Valor do Cupom da Loja (R$)';
+      explainer.textContent = 'Cupom 100% bancado por você (ex: R$ 5,00 de desconto na 1ª compra que sai integralmente do seu lucro).';
     } else {
       sharedExtra.classList.add('hidden');
       inputContainer1.classList.remove('hidden');
-      labelVal1.textContent = "Desconto no Item (%)";
-      explainer.textContent = "Campanha inteligente em que o preço de venda é reduzido percentualmente no app mantendo a margem ou avaliando conversão.";
+      labelVal1.textContent = 'Desconto no Item (%)';
+      explainer.textContent = 'Campanha inteligente em que o preço de venda é reduzido percentualmente no app mantendo a margem ou avaliando conversão.';
     }
   }
   calculateAll();
@@ -114,16 +159,16 @@ function updatePromoInputs() {
 
 function setPlatform(platform) {
   currentPlatform = platform;
-  
-  document.getElementById('tab-ifood').className = platform === 'ifood' 
+
+  document.getElementById('tab-ifood').className = platform === 'ifood'
     ? 'py-2.5 px-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 bg-ifood text-white shadow-lg shadow-ifood/25'
     : 'py-2.5 px-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 text-zinc-400 hover:text-white hover:bg-dark-800';
-    
-  document.getElementById('tab-99food').className = platform === '99food' 
+
+  document.getElementById('tab-99food').className = platform === '99food'
     ? 'py-2.5 px-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 bg-food99 text-white shadow-lg shadow-food99/25'
     : 'py-2.5 px-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 text-zinc-400 hover:text-white hover:bg-dark-800';
-    
-  document.getElementById('tab-compare').className = platform === 'compare' 
+
+  document.getElementById('tab-compare').className = platform === 'compare'
     ? 'py-2.5 px-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 bg-zinc-700 text-white shadow-lg'
     : 'py-2.5 px-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 text-zinc-400 hover:text-white hover:bg-dark-800';
 
@@ -136,7 +181,7 @@ function setPlatform(platform) {
   } else {
     singleCard.classList.remove('hidden');
     compareCard.classList.add('hidden');
-    
+
     const tag = document.getElementById('result-platform-tag');
     const glow = document.getElementById('result-glow');
     if (platform === 'ifood') {
@@ -242,13 +287,13 @@ function toggleRatesAccordion() {
 
 function resetToDefaults() {
   localStorage.removeItem(STORAGE_KEY);
-  document.getElementById('pizzaName').value = 'Pizza Calabresa Especial (Grande - 8 fatias)';
-  document.getElementById('cmvCost').value = '18.50';
-  document.getElementById('packagingCost').value = '3.20';
-  document.getElementById('fixedOverhead').value = '2.50';
+  document.getElementById('pizzaName').value = 'Frango c/ Catupiry';
+  document.getElementById('cmvCost').value = '17.80';
+  document.getElementById('packagingCost').value = '2.15';
+  document.getElementById('fixedOverhead').value = '10.00';
   document.getElementById('taxRate').value = '6.0';
   document.getElementById('ownCourierCost').value = '7.00';
-  document.getElementById('clientDeliveryFee').value = '5.00';
+  document.getElementById('clientDeliveryFee').value = '7.00';
   document.getElementById('ifoodCommission').value = '12.0';
   document.getElementById('ifoodPaymentFee').value = '3.2';
   document.getElementById('food99Commission').value = '12.0';
@@ -286,16 +331,15 @@ function applyPsychologicalPrice() {
   }
 }
 
-// Motor de Cálculo Principal
 function calculateForPlatform(platform) {
   const cmv = parseFloat(document.getElementById('cmvCost').value) || 0;
   const packaging = parseFloat(document.getElementById('packagingCost').value) || 0;
   const fixed = parseFloat(document.getElementById('fixedOverhead').value) || 0;
   const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
-  
+
   const productionCost = cmv + packaging + fixed;
 
-  let commission = platform === 'ifood' 
+  let commission = platform === 'ifood'
     ? (parseFloat(document.getElementById('ifoodCommission').value) || 0)
     : (parseFloat(document.getElementById('food99Commission').value) || 0);
 
@@ -308,17 +352,17 @@ function calculateForPlatform(platform) {
     : (parseFloat(document.getElementById('food99PaymentFee').value) || 0);
 
   const anticipationActive = document.getElementById('toggleAnticipation').checked;
-  const anticipationRate = anticipationActive 
+  const anticipationRate = anticipationActive
     ? (platform === 'ifood' ? parseFloat(document.getElementById('ifoodAnticipationRate').value) || 1.59 : parseFloat(document.getElementById('food99AnticipationRate').value) || 1.49)
     : 0;
 
   const freeDeliveryActive = document.getElementById('toggleFreeDelivery').checked;
   const freeDeliverySubsidy = freeDeliveryActive && document.getElementById('freeDeliverySubsidy') ? (parseFloat(document.getElementById('freeDeliverySubsidy').value) || 0) : 0;
-  
+
   const ownCourierCost = parseFloat(document.getElementById('ownCourierCost').value) || 0;
   const clientDeliveryFee = parseFloat(document.getElementById('clientDeliveryFee').value) || 0;
 
-  let dynamicCourierSubsidy = Math.max(0, ownCourierCost - clientDeliveryFee);
+  const dynamicCourierSubsidy = Math.max(0, ownCourierCost - clientDeliveryFee);
   const hintEl = document.getElementById('own-delivery-summary-hint');
   if (hintEl) {
     hintEl.innerHTML = `Subsídio atual da pizzaria no frete: <strong class="text-amber-400">R$ ${dynamicCourierSubsidy.toFixed(2).replace('.', ',')}</strong> por pedido.`;
@@ -349,10 +393,9 @@ function calculateForPlatform(platform) {
     basePrice = parseFloat(document.getElementById('currentMenuPrice').value) || 0;
   }
 
-  // TRATAMENTO DE PROMOÇÕES E COPARTICIPAÇÃO
   const promoActive = document.getElementById('togglePromo').checked;
   const promoType = document.getElementById('promoType') ? document.getElementById('promoType').value : 'percent';
-  
+
   let effectiveSellingPrice = basePrice;
   let anchorPrice = basePrice;
 
@@ -365,7 +408,7 @@ function calculateForPlatform(platform) {
     } else if (promoType === 'shared_fixed') {
       const storeSubsidy = parseFloat(document.getElementById('promoStoreSubsidy').value) || 0;
       const clientDiscountTotal = parseFloat(document.getElementById('promoClientTotalDiscount').value) || 0;
-      
+
       effectiveSellingPrice = Math.max(0, basePrice - storeSubsidy);
       anchorPrice = basePrice + (clientDiscountTotal - storeSubsidy);
     } else {
@@ -389,7 +432,7 @@ function calculateForPlatform(platform) {
 
   return {
     sellingPrice: effectiveSellingPrice,
-    anchorPrice: anchorPrice,
+    anchorPrice,
     productionCost,
     netDeliveryCost,
     commissionVal,
@@ -405,7 +448,7 @@ function calculateForPlatform(platform) {
 
 function calculateAll() {
   const pizzaName = document.getElementById('pizzaName').value || 'Pizza';
-  
+
   if (currentPlatform === 'compare') {
     const resIfood = calculateForPlatform('ifood');
     const res99 = calculateForPlatform('99food');
@@ -418,7 +461,7 @@ function calculateAll() {
       ['Margem Líquida', `${resIfood.netMargin.toFixed(1)}%`, `${res99.netMargin.toFixed(1)}%`]
     ];
 
-    document.getElementById('compare-table-body').innerHTML = rows.map(r => `
+    document.getElementById('compare-table-body').innerHTML = rows.map((r) => `
       <tr class="hover:bg-dark-850/50 transition">
         <td class="py-3 px-2 font-medium text-zinc-300">${r[0]}</td>
         <td class="py-3 px-2 text-ifood font-bold">${r[1]}</td>
@@ -430,7 +473,7 @@ function calculateAll() {
 
     document.getElementById('result-pizza-title').textContent = pizzaName;
     document.getElementById('final-price-display').textContent = `R$ ${res.sellingPrice.toFixed(2)}`;
-    
+
     const anchorEl = document.getElementById('anchor-price-display');
     if (res.anchorPrice > 0 && res.anchorPrice > res.sellingPrice) {
       anchorEl.textContent = `De R$ ${res.anchorPrice.toFixed(2)}`;
@@ -450,7 +493,7 @@ function calculateAll() {
     document.getElementById('breakdown-delivery-type-label').textContent = deliveryType === 'own' ? 'Entrega Própria' : 'Entrega Plataforma';
 
     const items = [
-      ['CMV Insumos + Embalagem + Fixo', `- R$ ${(res.productionCost).toFixed(2)}`],
+      ['CMV Insumos + Embalagem + Fixo', `- R$ ${res.productionCost.toFixed(2)}`],
       ['Custo Líquido de Entrega', `- R$ ${res.netDeliveryCost.toFixed(2)}`],
       ['Comissão da Plataforma', `- R$ ${res.commissionVal.toFixed(2)}`],
       ['Taxa de Pagamento Online', `- R$ ${res.paymentVal.toFixed(2)}`],
@@ -458,7 +501,7 @@ function calculateAll() {
       ['Impostos / DAS', `- R$ ${res.taxVal.toFixed(2)}`]
     ];
 
-    document.getElementById('breakdown-list').innerHTML = items.map(item => `
+    document.getElementById('breakdown-list').innerHTML = items.map((item) => `
       <div class="flex items-center justify-between">
         <span class="text-zinc-400">${item[0]}</span>
         <span class="font-mono text-zinc-200">${item[1]}</span>
@@ -475,20 +518,19 @@ function exportToCsv() {
   const fmt = (val) => val.toFixed(2).replace('.', ',');
 
   const csvRows = [
-    ["Pizza", "Plataforma", "Preço Venda (R$)", "Taxas Totais (R$)", "Repasse (R$)", "Lucro Líquido (R$)", "Margem (%)"],
-    [name, "iFood", fmt(resIfood.sellingPrice), fmt(resIfood.totalFees), fmt(resIfood.payout), fmt(resIfood.netProfit), resIfood.netMargin.toFixed(1).replace('.', ',')],
-    [name, "99Food", fmt(res99.sellingPrice), fmt(res99.totalFees), fmt(res99.payout), fmt(res99.netProfit), res99.netMargin.toFixed(1).replace('.', ',')]
+    ['Pizza', 'Plataforma', 'Preço Venda (R$)', 'Taxas Totais (R$)', 'Repasse (R$)', 'Lucro Líquido (R$)', 'Margem (%)'],
+    [name, 'iFood', fmt(resIfood.sellingPrice), fmt(resIfood.totalFees), fmt(resIfood.payout), fmt(resIfood.netProfit), resIfood.netMargin.toFixed(1).replace('.', ',')],
+    [name, '99Food', fmt(res99.sellingPrice), fmt(res99.totalFees), fmt(res99.payout), fmt(res99.netProfit), res99.netMargin.toFixed(1).replace('.', ',')]
   ];
 
-  const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + csvRows.map(e => e.join(";")).join("\n");
+  const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + csvRows.map((e) => e.join(';')).join('\n');
 
-  const encodedUri = encodeURI(csvContent);
-  const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  link.setAttribute("download", `precificacao_${name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.csv`);
+  const link = document.createElement('a');
+  link.setAttribute('href', encodeURI(csvContent));
+  link.setAttribute('download', `precificacao_${name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  
+
   showToast('Planilha CSV exportada com sucesso!', 'success');
 }
